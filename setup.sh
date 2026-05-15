@@ -6,43 +6,78 @@
 set -euo pipefail
 
 # ─────────────────────────────────────────────
-# 0. Load environment + validate
+# 0. Load environment
 # ─────────────────────────────────────────────
 
 if [ ! -f .env ]; then
-  echo "ERROR: .env file not found."
-  echo "Run: cp .env.example .env  — then fill in your values."
-  exit 1
+  cp .env.example .env
 fi
 
 # shellcheck source=/dev/null
 source .env
 
-if [ -z "${TELEGRAM_CHAT_ID:-}" ] || [ "${TELEGRAM_CHAT_ID}" = "your_telegram_chat_id_here" ]; then
-  echo "ERROR: TELEGRAM_CHAT_ID is not set in .env"
-  echo "Send a message to @userinfobot on Telegram to find your chat ID."
-  exit 1
-fi
-
 GROWOS_DATA_DIR="${GROWOS_DATA_DIR:-$HOME/.hermes/data/GrowOS}"
 GROWOS_TIMEZONE="${GROWOS_TIMEZONE:-Asia/Jakarta}"
 SKILL_DIR="$HOME/.hermes/skills/growos/growos"
 HERMES_ENV="$HOME/.hermes/.env"
-DELIVER="telegram:${TELEGRAM_CHAT_ID}"
 
 echo ""
 echo "╔══════════════════════════════════════╗"
 echo "║         GrowOS — Setup               ║"
 echo "╚══════════════════════════════════════╝"
 echo ""
+
+# ─────────────────────────────────────────────
+# 1. Get Telegram Chat ID
+# ─────────────────────────────────────────────
+
+if [ -z "${TELEGRAM_CHAT_ID:-}" ] || [ "${TELEGRAM_CHAT_ID}" = "your_telegram_chat_id_here" ]; then
+  echo "  To get your Telegram Chat ID:"
+  echo "  1. Open Telegram"
+  echo "  2. Send any message to @userinfobot"
+  echo "  3. It will reply with your chat ID (a number like 123456789)"
+  echo ""
+  read -r -p "  Enter your Telegram Chat ID: " TELEGRAM_CHAT_ID
+
+  if [ -z "$TELEGRAM_CHAT_ID" ]; then
+    echo "ERROR: Chat ID cannot be empty."
+    exit 1
+  fi
+
+  # Save to .env
+  sed -i.bak "s|TELEGRAM_CHAT_ID=.*|TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}|" .env && rm -f .env.bak
+  echo "  ✓ Saved to .env"
+fi
+
+DELIVER="telegram:${TELEGRAM_CHAT_ID}"
+echo ""
+
+# ─────────────────────────────────────────────
+# 2. Choose start mode
+# ─────────────────────────────────────────────
+
+echo "  How do you want to start?"
+echo ""
+echo "  [1] Fresh start — onboarding runs on your first Telegram message"
+echo "  [2] Demo data   — loads 4-day history so you can explore the dashboard now"
+echo ""
+read -r -p "  Your choice [1/2]: " START_MODE
+
+if [ "$START_MODE" != "1" ] && [ "$START_MODE" != "2" ]; then
+  echo "  Invalid choice. Defaulting to fresh start."
+  START_MODE="1"
+fi
+
+echo ""
 echo "  Data dir:  $GROWOS_DATA_DIR"
 echo "  Skill dir: $SKILL_DIR"
 echo "  Deliver:   $DELIVER"
 echo "  Timezone:  $GROWOS_TIMEZONE"
+echo "  Mode:      $([ "$START_MODE" = "1" ] && echo "Fresh start" || echo "Demo data")"
 echo ""
 
 # ─────────────────────────────────────────────
-# 1. Write API keys to ~/.hermes/.env
+# 3. Write API keys to ~/.hermes/.env
 # ─────────────────────────────────────────────
 
 echo "▶ Writing API keys to $HERMES_ENV..."
@@ -70,42 +105,47 @@ write_env_key "GROWOS_TIMEZONE" "$GROWOS_TIMEZONE"
 echo ""
 
 # ─────────────────────────────────────────────
-# 2. Create data directory + initial state files
+# 4. Create data directory + state files
 # ─────────────────────────────────────────────
 
 echo "▶ Creating data directory..."
 mkdir -p "$GROWOS_DATA_DIR"
-
-copy_if_missing() {
-  local src=$1
-  local dest=$2
-  local label=$3
-  if [ ! -f "$dest" ]; then
-    cp "$src" "$dest"
-    echo "  ✓ $label initialized"
-  else
-    echo "  ⚠ $label already exists — skipped (live data preserved)"
-  fi
-}
-
-copy_if_missing "data/game_state.template.json"    "$GROWOS_DATA_DIR/game_state.json"    "game_state.json"
-copy_if_missing "data/quest_history.template.json" "$GROWOS_DATA_DIR/quest_history.json" "quest_history.json"
-
-for file in user_profile.md weekly_plan.md adjustment_log.md weekly_log.md; do
-  if [ ! -f "$GROWOS_DATA_DIR/$file" ]; then
-    touch "$GROWOS_DATA_DIR/$file"
-    echo "  ✓ $file created"
-  else
-    echo "  ⚠ $file already exists — skipped"
-  fi
-done
-
 mkdir -p "$GROWOS_DATA_DIR/.cron_locks"
+
+if [ "$START_MODE" = "2" ]; then
+  # Demo data — seed 4-day story arc
+  echo "  Loading demo data..."
+  python3 scripts/seed_demo_data.py --data-dir "$GROWOS_DATA_DIR" --force
+else
+  # Fresh start — empty state files, onboarding runs on first message
+  copy_if_missing() {
+    local src=$1 dest=$2 label=$3
+    if [ ! -f "$dest" ]; then
+      cp "$src" "$dest"
+      echo "  ✓ $label initialized"
+    else
+      echo "  ⚠ $label already exists — skipped (live data preserved)"
+    fi
+  }
+
+  copy_if_missing "data/game_state.template.json"    "$GROWOS_DATA_DIR/game_state.json"    "game_state.json"
+  copy_if_missing "data/quest_history.template.json" "$GROWOS_DATA_DIR/quest_history.json" "quest_history.json"
+
+  for file in user_profile.md weekly_plan.md adjustment_log.md weekly_log.md; do
+    if [ ! -f "$GROWOS_DATA_DIR/$file" ]; then
+      touch "$GROWOS_DATA_DIR/$file"
+      echo "  ✓ $file created"
+    else
+      echo "  ⚠ $file already exists — skipped"
+    fi
+  done
+fi
+
 echo "  ✓ .cron_locks directory ready"
 echo ""
 
 # ─────────────────────────────────────────────
-# 3. Install GrowOS skill (filesystem-based)
+# 5. Install GrowOS skill (filesystem-based)
 # ─────────────────────────────────────────────
 
 echo "▶ Installing GrowOS skill..."
@@ -167,7 +207,7 @@ echo "  ✓ Mode files copied to skill directory"
 echo ""
 
 # ─────────────────────────────────────────────
-# 4. Register cron jobs (idempotent)
+# 6. Register cron jobs (idempotent)
 # ─────────────────────────────────────────────
 
 echo "▶ Registering cron jobs..."
@@ -206,7 +246,7 @@ register_cron "GrowOS-review"   "0 20 * * 5"   "friday_review.md"
 echo ""
 
 # ─────────────────────────────────────────────
-# 5. Verify
+# 7. Verify + Telegram smoke test
 # ─────────────────────────────────────────────
 
 echo "▶ Verifying installation..."
@@ -215,7 +255,7 @@ echo ""
 if hermes skills list 2>&1 | grep -q "growos"; then
   echo "  ✓ growos skill detected"
 else
-  echo "  ✗ growos skill NOT found in hermes skills list — check $SKILL_DIR/SKILL.md"
+  echo "  ✗ growos skill NOT found — check $SKILL_DIR/SKILL.md"
 fi
 
 CRON_NAMES=("GrowOS-morning" "GrowOS-move" "GrowOS-checkin" "GrowOS-followup" "GrowOS-nightly" "GrowOS-planner" "GrowOS-review")
@@ -247,8 +287,54 @@ else
 fi
 
 echo ""
-echo "Next step: Send any message to your Telegram bot."
-echo "GrowOS will detect no profile and start onboarding."
+
+# ─────────────────────────────────────────────
+# 8. Telegram smoke test (optional)
+# ─────────────────────────────────────────────
+
+read -r -p "Send a test message to Telegram to verify delivery? [Y/n] " verify_telegram
+if [[ ! "$verify_telegram" =~ ^[Nn]$ ]]; then
+  echo ""
+  echo "  Registering smoke test cron (fires in ~1 minute)..."
+
+  if ! hermes cron list --all 2>&1 | grep -q "GrowOS-smoketest"; then
+    hermes cron --accept-hooks create "*/1 * * * *" \
+      "Send this exact message to Telegram:
+
+[ SYSTEM — SMOKE TEST ]
+GrowOS is online. Delivery confirmed.
+Rank: E-Class Hunter | XP: 0 / 500
+The System is ready." \
+      --name    "GrowOS-smoketest" \
+      --skill   growos \
+      --deliver "$DELIVER"
+  fi
+
+  echo ""
+  echo "  ✓ Smoke test scheduled. Check Telegram in ~1 minute."
+  echo "  Once the message arrives, delete the test cron:"
+  echo "  → Run: hermes cron list  then: hermes cron delete GrowOS-smoketest"
+  echo ""
+fi
+
+# ─────────────────────────────────────────────
+# 9. Next steps
+# ─────────────────────────────────────────────
+
+echo ""
+
+if [ "$START_MODE" = "1" ]; then
+  echo "Next step: Send any message to your Telegram bot."
+  echo "GrowOS will start onboarding — 11 questions, one at a time."
+else
+  echo "Demo data loaded. Open the dashboard:"
+  echo "  cd dashboard && pip install -r requirements.txt && streamlit run app.py"
+  echo ""
+  echo "When ready for real use, reset and run onboarding:"
+  echo "  python3 scripts/seed_demo_data.py --force  (or delete ~/.hermes/data/GrowOS/user_profile.md)"
+  echo "  Then send any message to your Telegram bot."
+fi
+
 echo ""
 echo "Cron schedule ($GROWOS_TIMEZONE):"
 echo "  Mon–Sat 07:00  — Morning quest briefing"
@@ -258,6 +344,4 @@ echo "  Daily   21:00  — Proactive follow-up (conditional)"
 echo "  Daily   22:00  — Nightly analysis + journal"
 echo "  Sun     19:30  — Weekly quest board generation"
 echo "  Fri     20:00  — Weekly review + rank evaluation"
-echo ""
-echo "Dashboard: cd dashboard && pip install -r requirements.txt && streamlit run app.py"
 echo ""
