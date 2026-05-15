@@ -1,0 +1,49 @@
+{
+  "skill": "GrowOS",
+  "timezone": "${GROWOS_TIMEZONE}",
+  "jobs": [
+    {
+      "id": "GrowOS-morning",
+      "schedule": "0 7 * * *",
+      "description": "Morning quest briefing — today's quests, weather check, System opener",
+      "prompt": "MODE: MORNING_BRIEFING\n\nRead skill/modes/morning_briefing.md and execute.",
+      "skip_on": ["sunday"]
+    },
+    {
+      "id": "GrowOS-move",
+      "schedule": "0 13 * * *",
+      "description": "Post-lunch movement nudge — personalized from user profile",
+      "prompt": "MODE: MOVEMENT_NUDGE\n\nRead skill/modes/movement_nudge.md and execute."
+    },
+    {
+      "id": "GrowOS-checkin",
+      "schedule": "0 20 * * *",
+      "description": "Evening check-in — which quests did you complete today?",
+      "prompt": "MODE: CHECKIN\n\nRead skill/modes/checkin.md and execute."
+    },
+    {
+      "id": "GrowOS-followup",
+      "schedule": "0 21 * * *",
+      "description": "Proactive follow-up — only fires if no reply detected to 20:00 check-in",
+      "prompt": "MODE: FOLLOWUP\n\nRead skill/modes/followup.md and execute."
+    },
+    {
+      "id": "GrowOS-nightly",
+      "schedule": "0 22 * * *",
+      "description": "Nightly analysis — parse replies, award XP, detect slump, adjust difficulty, write journal",
+      "prompt": "MODE: NIGHTLY_ANALYSIS\n\nRead skill/modes/nightly_analysis.md and execute."
+    },
+    {
+      "id": "GrowOS-planner",
+      "schedule": "30 19 * * 0",
+      "description": "Sunday planner — generate next week's quest board from profile + history",
+      "prompt": "MODE: SUNDAY_PLANNER\n\nRead skill/modes/sunday_planner.md and execute."
+    },
+    {
+      "id": "GrowOS-review",
+      "schedule": "0 20 * * 5",
+      "description": "Friday review — narrative weekly recap, stat gains, rank evaluation",
+      "prompt": "MODE: FRIDAY_REVIEW\n\nRead skill/modes/friday_review.md and execute."
+    }
+  ]
+}

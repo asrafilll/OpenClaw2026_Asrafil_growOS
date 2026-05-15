@@ -1,0 +1,50 @@
+{
+  "rank": "E",
+  "title": "E-Class Hunter",
+  "xp": 0,
+  "xp_to_next_rank": 500,
+  "stats": {
+    "STR": 0,
+    "VIT": 0,
+    "INT": 0,
+    "FOC": 0,
+    "END": 0
+  },
+  "streak": {
+    "current": 0,
+    "longest": 0,
+    "last_active_date": null
+  },
+  "recovery_arc": {
+    "active": false,
+    "started_date": null,
+    "trigger_reason": null,
+    "quest_generated": null
+  },
+  "todays_quests": {
+    "date": null,
+    "main": { "description": null, "xp": 50, "completed": false },
+    "side": { "description": null, "xp": 30, "completed": false },
+    "health": { "description": null, "xp": 20, "completed": false }
+  },
+  "hidden_quests_unlocked": [],
+  "bonus_xp_available": 0,
+  "last_checkin_reply": null,
+  "difficulty_modifiers": {
+    "main": 1.0,
+    "side": 1.0,
+    "health": 1.0
+  },
+  "consecutive_skips": {
+    "main": 0,
+    "side": 0,
+    "health": 0
+  },
+  "features": {
+    "side_quests_active": false,
+    "shadow_summon_active": false,
+    "hidden_quests_active": false,
+    "custom_quests_active": false,
+    "full_access": false
+  }
+}
