@@ -1,0 +1,38 @@
+# Environment — NEVER commit this
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Logs
+*.log
+failed_messages.log
+
+# Demo data backups
+data/*.bak
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Node (if any tooling is added)
+node_modules/

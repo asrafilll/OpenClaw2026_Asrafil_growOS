@@ -43,8 +43,11 @@ On every invocation, run this check first:
 1. Read user_profile.md
 2. If file missing OR onboarding_complete != true:
    → Run ONBOARDING MODE (skill/modes/onboarding.md)
-3. Else:
-   → Run the mode specified in the cron prompt or user message
+3. Else if invocation prompt contains "MODE: <name>":
+   → Run that named mode (see Modes table below)
+4. Else (user sent a message with no MODE prefix — Telegram reply, command, etc.):
+   → Default to GATEWAY MODE (skill/modes/gateway.md)
+   → The gateway handler routes all commands and natural language
 ```
 
 ---
